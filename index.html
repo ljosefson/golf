@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Golf Club Stats</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --green: #2d6a2d;
+      --green-light: #e8f4e8;
+      --green-mid: #d0ead0;
+      --red-light: #fde8e8;
+      --border: #e4ede4;
+      --text: #1a1a1a;
+      --muted: #888;
+      --bg: #f0f4f0;
+      --card: #ffffff;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 calc(88px + var(--safe-bottom)) 0;
+    }
+
+    /* Header */
+    .header {
+      background: var(--green);
+      color: #fff;
+      padding: 56px 20px 20px;
+      text-align: center;
+    }
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .header p {
+      font-size: 0.82rem;
+      opacity: 0.75;
+      margin-top: 4px;
+    }
+
+    /* Club list */
+    .list {
+      padding: 16px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 2.5rem; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-info { flex: 1; min-width: 0; }
+    .card-club {
+      font-size: 1rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-brand {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .card-yards {
+      display: flex;
+      gap: 12px;
+      text-align: center;
+    }
+    .yard-block { min-width: 52px; }
+    .yard-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+    }
+    .yard-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 1px;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-actions button {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      min-width: 52px;
+    }
+    .edit-btn { background: var(--green-light); color: var(--green); }
+    .del-btn  { background: var(--red-light);   color: #b52a2a; }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--green);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(45,106,45,0.45);
+      white-space: nowrap;
+      z-index: 50;
+      -webkit-appearance: none;
+    }
+
+    /* Bottom sheet overlay */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 100;
+      align-items: flex-end;
+    }
+    .overlay.open { display: flex; }
+
+    .sheet {
+      background: var(--card);
+      border-radius: 20px 20px 0 0;
+      padding: 12px 20px calc(24px + var(--safe-bottom));
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      background: #ddd;
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+
+    .sheet h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--green);
+      margin-bottom: 20px;
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    .field input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 1rem;
+      outline: none;
+      -webkit-appearance: none;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    .field input:focus { border-color: var(--green); }
+
+    .two-col { display: flex; gap: 12px; }
+    .two-col .field { flex: 1; }
+
+    .sheet-actions { display: flex; gap: 10px; margin-top: 6px; }
+    .sheet-actions button {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      -webkit-appearance: none;
+    }
+    .cancel-btn { background: #f0f0f0; color: #555; }
+    .save-btn   { background: var(--green); color: #fff; }
+
+    .divider {
+      width: 1px;
+      background: var(--border);
+      align-self: stretch;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⛳ Golf Club Stats</h1>
+  <p>Sorted by carry distance</p>
+</div>
+
+<div class="list" id="list"></div>
+
+<button class="fab" onclick="openSheet()">+ Add Club</button>
+
+<!-- Bottom sheet -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+    <h2 id="sheetTitle">Add Club</h2>
+
+    <div class="field">
+      <label>Brand</label>
+      <input type="text" id="brand" placeholder="Titleist, Callaway, TaylorMade…" autocomplete="off" />
+    </div>
+
+    <div class="field">
+      <label>Club</label>
+      <input type="text" id="club" placeholder="Driver, 7 Iron, 56° Wedge…" autocomplete="off" />
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label>Carry (yds)</label>
+        <input type="number" id="carry" placeholder="210" min="0" inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label>Total (yds)</label>
+        <input type="number" id="total" placeholder="235" min="0" inputmode="numeric" />
+      </div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="cancel-btn" onclick="closeSheet()">Cancel</button>
+      <button class="save-btn" onclick="saveClub()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const KEY = 'golf_clubs';
+  let clubs = [];
+  let editingIndex = null;
+
+  function load() {
+    try { clubs = JSON.parse(localStorage.getItem(KEY)) || []; }
+    catch { clubs = []; }
+    render();
+  }
+
+  function persist() {
+    localStorage.setItem(KEY, JSON.stringify(clubs));
+  }
+
+  function sortedWithIndex() {
+    return clubs
+      .map((c, i) => ({ ...c, _i: i }))
+      .sort((a, b) => {
+        const ca = a.carry !== '' ? Number(a.carry) : Infinity;
+        const cb = b.carry !== '' ? Number(b.carry) : Infinity;
+        return ca - cb;
+      });
+  }
+
+  function render() {
+    const list = document.getElementById('list');
+    if (clubs.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🏌️</div>
+          <p>No clubs yet.<br>Tap <strong>+ Add Club</strong> to get started.</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = sortedWithIndex().map(c => `
+      <div class="card">
+        <div class="card-info">
+          <div class="card-club">${esc(c.club)}</div>
+          <div class="card-brand">${esc(c.brand)}</div>
+        </div>
+        <div class="card-yards">
+          <div class="yard-block">
+            <div class="yard-val">${c.carry !== '' ? c.carry : '—'}</div>
+            <div class="yard-label">Carry</div>
+          </div>
+          <div class="divider"></div>
+          <div class="yard-block">
+            <div class="yard-val">${c.total !== '' ? c.total : '—'}</div>
+            <div class="yard-label">Total</div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="edit-btn" onclick="openSheet(${c._i})">Edit</button>
+          <button class="del-btn"  onclick="deleteClub(${c._i})">Del</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function openSheet(index = null) {
+    editingIndex = index;
+    document.getElementById('sheetTitle').textContent = index === null ? 'Add Club' : 'Edit Club';
+
+    if (index !== null) {
+      const c = clubs[index];
+      document.getElementById('brand').value = c.brand;
+      document.getElementById('club').value  = c.club;
+      document.getElementById('carry').value = c.carry;
+      document.getElementById('total').value = c.total;
+    } else {
+      ['brand','club','carry','total'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    document.getElementById('overlay').classList.add('open');
+    setTimeout(() => document.getElementById('brand').focus(), 100);
+  }
+
+  function closeSheet() {
+    document.getElementById('overlay').classList.remove('open');
+    editingIndex = null;
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('overlay')) closeSheet();
+  }
+
+  function saveClub() {
+    const brand = document.getElementById('brand').value.trim();
+    const club  = document.getElementById('club').value.trim();
+    const carry = document.getElementById('carry').value;
+    const total = document.getElementById('total').value;
+
+    if (!brand || !club) { alert('Brand and Club are required.'); return; }
+
+    const entry = { brand, club, carry, total };
+    if (editingIndex !== null) clubs[editingIndex] = entry;
+    else clubs.push(entry);
+
+    persist();
+    render();
+    closeSheet();
+  }
+
+  function deleteClub(index) {
+    if (!confirm(`Delete ${clubs[index].brand} ${clubs[index].club}?`)) return;
+    clubs.splice(index, 1);
+    persist();
+    render();
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  load();
+</script>
+</body>
+</html>
